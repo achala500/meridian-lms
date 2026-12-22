@@ -19,7 +19,13 @@ export function initFirebaseAdmin(firebaseConfig) {
   return { app: _adminApp, auth: _auth, db: _db };
 }
 
-export const OWNER_EMAIL = (process.env.OWNER_EMAIL || 'aimssssff@gmail.com').trim().toLowerCase();
+export const OWNER_EMAILS = new Set(
+  (process.env.OWNER_EMAIL || 'aimssssff@gmail.com')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+);
+export const OWNER_EMAIL = [...OWNER_EMAILS][0] || 'aimssssff@gmail.com';
 
 export const ROLE_RANK = {
   SUPER_ADMIN: 100,
@@ -69,11 +75,13 @@ export function createAuthMiddleware({ auth, db }) {
       const data = snap.data();
       if (data?.active) return data;
     }
-    // Bootstrap owner server-side ONLY on verified Google token matching OWNER_EMAIL
-    if (decoded.email && decoded.email.toLowerCase() === OWNER_EMAIL && decoded.email_verified) {
+    // Bootstrap owner server-side ONLY on verified Google token matching OWNER_EMAILS
+    const isVerified = Boolean(decoded.email_verified || decoded.emailVerified);
+    const emailLower = (decoded.email || '').trim().toLowerCase();
+    if (emailLower && OWNER_EMAILS.has(emailLower) && isVerified) {
       const ownerRecord = {
         uid: decoded.uid,
-        email: decoded.email.toLowerCase(),
+        email: emailLower,
         displayName: decoded.name || 'Academy Owner',
         role: 'SUPER_ADMIN',
         provinceIds: [],

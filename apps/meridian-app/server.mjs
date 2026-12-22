@@ -222,12 +222,12 @@ function formatStudentId(batchYear, subjectCode, sequenceNum) {
 
 // ../../packages/shared/src/security.ts
 function isValidSriLankanNic(nic) {
-  const clean = nic.trim().toUpperCase();
+  const clean = nic.replace(/[\s-]/g, "").toUpperCase();
   return /^([0-9]{9}[VX]|[0-9]{12})$/.test(clean);
 }
 function isValidSriLankanPhone(phone) {
-  const clean = phone.replace(/[\s-]/g, "");
-  return /^(\+94|0)7[01245678][0-9]{7}$/.test(clean);
+  const clean = phone.replace(/[\s\-()]/g, "");
+  return /^(\+?94|0)?7[0-9]{8}$/.test(clean);
 }
 
 // ../../packages/shared/src/formTemplates.ts
@@ -386,7 +386,10 @@ function initFirebaseAdmin(firebaseConfig2) {
   }
   return { app: _adminApp, auth: _auth, db: _db };
 }
-var OWNER_EMAIL = (process.env.OWNER_EMAIL || "aimssssff@gmail.com").trim().toLowerCase();
+var OWNER_EMAILS = new Set(
+  (process.env.OWNER_EMAIL || "aimssssff@gmail.com").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)
+);
+var OWNER_EMAIL = [...OWNER_EMAILS][0] || "aimssssff@gmail.com";
 var ROLE_RANK2 = {
   SUPER_ADMIN: 100,
   ACADEMY_DIRECTOR: 90,
@@ -425,17 +428,19 @@ function createRateLimiter({ windowMs = 6e4, max = 120 } = {}) {
   };
 }
 function createAuthMiddleware({ auth: auth2, db: db2 }) {
-  async function loadStaffRole(decoded) {
+  async function loadStaffRole2(decoded) {
     const ref = db2.collection("staff_roles").doc(decoded.uid);
     const snap = await ref.get();
     if (snap.exists) {
       const data = snap.data();
       if (data?.active) return data;
     }
-    if (decoded.email && decoded.email.toLowerCase() === OWNER_EMAIL && decoded.email_verified) {
+    const isVerified = Boolean(decoded.email_verified || decoded.emailVerified);
+    const emailLower = (decoded.email || "").trim().toLowerCase();
+    if (emailLower && OWNER_EMAILS.has(emailLower) && isVerified) {
       const ownerRecord = {
         uid: decoded.uid,
-        email: decoded.email.toLowerCase(),
+        email: emailLower,
         displayName: decoded.name || "Academy Owner",
         role: "SUPER_ADMIN",
         provinceIds: [],
@@ -479,7 +484,7 @@ function createAuthMiddleware({ auth: auth2, db: db2 }) {
     return async (req, res, next) => {
       await requireAuth2(req, res, async () => {
         try {
-          const staff = await loadStaffRole(req.user);
+          const staff = await loadStaffRole2(req.user);
           if (!staff || !STAFF_ROLE_SET.has(staff.role)) {
             return res.status(403).json({ error: "Staff access required for Meridian Ops." });
           }
@@ -495,7 +500,7 @@ function createAuthMiddleware({ auth: auth2, db: db2 }) {
       });
     };
   }
-  return { requireAuth: requireAuth2, requireStaff, loadStaffRole };
+  return { requireAuth: requireAuth2, requireStaff, loadStaffRole: loadStaffRole2 };
 }
 async function writeAuditLog(db2, actor, action, targetPath, summary) {
   try {
@@ -809,7 +814,7 @@ var firebaseConfig = JSON.parse(
   fs2.readFileSync(path2.join(rootDir, "firebase-applet-config.json"), "utf8")
 );
 var { auth, db } = initFirebaseAdmin(firebaseConfig);
-var { requireAuth } = createAuthMiddleware({ auth, db });
+var { requireAuth, loadStaffRole } = createAuthMiddleware({ auth, db });
 var storage = createStorageAdapter(db);
 var upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 14 * 1024 * 1024 } });
 var app = express();
@@ -905,18 +910,47 @@ app.post("/api/public/forms/:slug/submit", async (req, res) => {
     const form = !snap.empty ? snap.docs[0].data() : BUILT_IN_FORM_TEMPLATES.find((t) => t.slug === slug);
     if (!form || !form.active) return res.status(404).json({ error: "Form not available." });
     if (form.requiresAuth) return res.status(401).json({ error: "Please sign in with Google to submit this form." });
+    let authedUser = null;
+    const authHeader = req.headers.authorization || "";
+    if (authHeader.startsWith("Bearer ")) {
+      try {
+        const decoded = await auth.verifyIdToken(authHeader.slice(7).trim());
+        authedUser = { uid: decoded.uid, email: (decoded.email || "").toLowerCase(), name: decoded.name || decoded.email || "Student" };
+      } catch {
+      }
+    }
+    const answers = req.body?.answers && typeof req.body.answers === "object" ? req.body.answers : {};
+    const respondentEmail = authedUser?.email || String(req.body?.email || "").slice(0, 200);
     const id = `fr_${Date.now()}_${crypto4.randomBytes(4).toString("hex")}`;
+    const now = (/* @__PURE__ */ new Date()).toISOString();
     const record = {
       id,
       formId: form.id,
       formTitle: form.title,
-      ownerId: "public",
-      respondentEmail: String(req.body?.email || "").slice(0, 200),
-      answers: req.body?.answers && typeof req.body.answers === "object" ? req.body.answers : {},
+      ownerId: authedUser?.uid || "public",
+      respondentEmail,
+      answers,
       status: "NEW",
-      submittedAt: (/* @__PURE__ */ new Date()).toISOString()
+      submittedAt: now
     };
     await db.collection("form_responses").doc(id).set(record);
+    if (form.templateType === "SURVEY_FEEDBACK") {
+      const topic = String(answers.f_topic || "Feedback");
+      const detail = String(answers.f_message || Object.values(answers).join(" | ")).slice(0, 2e3);
+      await db.collection("messages").doc(`msg_${id}`).set({
+        id: `msg_${id}`,
+        threadId: `thr_${id}`,
+        channel: "CHAT",
+        senderUid: authedUser?.uid || "public",
+        senderName: authedUser?.name || respondentEmail || "Guest Student",
+        senderEmail: respondentEmail,
+        targetAudience: "STAFF",
+        subject: `${topic} (${id})`,
+        body: detail,
+        status: "SENT",
+        createdAt: now
+      });
+    }
     res.json({ ok: true, id });
   } catch (err) {
     console.error("public form submit error:", err);
@@ -947,15 +981,16 @@ app.get("/api/me", requireAuth, async (req, res) => {
       await ref.set(profile);
       snap = await ref.get();
     }
-    const [enrollSnap, staffSnap] = await Promise.all([
+    const [enrollSnap, staff] = await Promise.all([
       db.collection("enrollments").where("ownerId", "==", req.user.uid).get(),
-      db.collection("staff_roles").doc(req.user.uid).get()
+      loadStaffRole(req.user)
     ]);
     res.json({
       profile: snap.data(),
       enrollments: enrollSnap.docs.map((d) => d.data()),
-      isStaff: staffSnap.exists && Boolean(staffSnap.data()?.active),
-      staffRole: staffSnap.exists ? staffSnap.data()?.role : null
+      isStaff: Boolean(staff && staff.active),
+      staffRole: staff?.role || null,
+      opsAppUrl: process.env.OPS_APP_URL || ""
     });
   } catch (err) {
     console.error("/api/me error:", err);

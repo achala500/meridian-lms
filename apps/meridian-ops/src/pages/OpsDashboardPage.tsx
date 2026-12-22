@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -6,6 +6,7 @@ import {
   BookOpenCheck,
   CheckSquare,
   ClipboardCheck,
+  Database,
   QrCode,
   RefreshCw,
   ShieldCheck,
@@ -13,6 +14,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -23,6 +25,7 @@ import {
   CartesianGrid,
 } from 'recharts';
 import { useOps } from '@/context/OpsContext';
+import { opsFetch } from '@/lib/opsClient';
 import {
   NeedleHistogram,
   OpsBadge,
@@ -46,8 +49,22 @@ const MONTHLY_FLOW = [
 const HISTOGRAM_SERIES = [22, 35, 58, 72, 64, 48, 86, 94, 70, 52, 63, 81, 44, 38, 69, 91, 76, 54, 42, 61, 79, 50, 33, 57];
 
 export function OpsDashboardPage({ mode = 'overview' }: { mode?: 'overview' | 'analytics' }) {
-  const { overview, refreshOverview, staff } = useOps();
+  const { overview, refreshOverview, staff, hasMinRank, theme } = useOps();
+  const [seeding, setSeeding] = useState(false);
   const kpis = overview?.kpis;
+
+  const handleQuickSeed = async () => {
+    setSeeding(true);
+    try {
+      await opsFetch('/api/ops/sandbox/seed', { method: 'POST' });
+      toast.success('Pilot sandbox data loaded.');
+      await refreshOverview();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not load sandbox data.');
+    } finally {
+      setSeeding(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -82,7 +99,7 @@ export function OpsDashboardPage({ mode = 'overview' }: { mode?: 'overview' | 'a
           className="xl:col-span-5"
         >
           <OpsCard className="synetica-aurora p-6 h-full flex flex-col justify-between gap-6">
-            <div className="space-y-2">
+            <div className="space-y-3">
               <OpsBadge tone="mint">
                 <Sparkles className="h-3 w-3" /> Live Operations Pulse
               </OpsBadge>
@@ -90,8 +107,13 @@ export function OpsDashboardPage({ mode = 'overview' }: { mode?: 'overview' | 'a
                 {kpis?.scriptsTotal ? `${kpis.scriptsMarked} of ${kpis.scriptsTotal} scripts marked` : 'Ready for your next exam cycle'}
               </h2>
               <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
-                Double-marking prevention keeps every script locked to one panelist for 45 minutes. If no records appear yet, seed sample data from Roles &amp; Audit.
+                Double-marking prevention keeps every script locked to one panelist for 45 minutes.
               </p>
+              {hasMinRank('SUPER_ADMIN') && (kpis?.activePapers || 0) === 0 && (
+                <OpsButton size="sm" onClick={handleQuickSeed} disabled={seeding} className="mt-1">
+                  <Database className="h-3.5 w-3.5" /> {seeding ? 'Loading Sample Data...' : 'Load Pilot Sandbox Data'}
+                </OpsButton>
+              )}
             </div>
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs">
@@ -118,7 +140,7 @@ export function OpsDashboardPage({ mode = 'overview' }: { mode?: 'overview' | 'a
         </motion.div>
 
         <div className="xl:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <OpsCard className="p-5 flex flex-col justify-between gap-4">
+          <OpsCard className="p-5 flex flex-col justify-between gap-4 hover:border-[#76FB91]/60 transition">
             <div className="flex items-start justify-between">
               <div>
                 <div className="ops-caption">Slip Clearances</div>
@@ -132,7 +154,7 @@ export function OpsDashboardPage({ mode = 'overview' }: { mode?: 'overview' | 'a
             </Link>
           </OpsCard>
 
-          <OpsCard className="p-5 flex flex-col justify-between gap-4">
+          <OpsCard className="p-5 flex flex-col justify-between gap-4 hover:border-[#76FB91]/60 transition">
             <div className="flex items-start justify-between">
               <div>
                 <div className="ops-caption">Marker Payroll Accrued</div>
@@ -148,7 +170,7 @@ export function OpsDashboardPage({ mode = 'overview' }: { mode?: 'overview' | 'a
             </Link>
           </OpsCard>
 
-          <OpsCard className="p-5 flex flex-col justify-between gap-3">
+          <OpsCard className="p-5 flex flex-col justify-between gap-3 hover:border-[#76FB91]/60 transition">
             <div className="flex items-center justify-between">
               <div className="ops-caption">Identity Verifications</div>
               <ShieldCheck className="h-4 w-4 text-[var(--ink-muted)]" />
@@ -160,7 +182,7 @@ export function OpsDashboardPage({ mode = 'overview' }: { mode?: 'overview' | 'a
             </Link>
           </OpsCard>
 
-          <OpsCard className="p-5 flex flex-col justify-between gap-3">
+          <OpsCard className="p-5 flex flex-col justify-between gap-3 hover:border-[#76FB91]/60 transition">
             <div className="flex items-center justify-between">
               <div className="ops-caption">Quick Actions</div>
               <ClipboardCheck className="h-4 w-4 text-[var(--ink-muted)]" />
@@ -191,7 +213,7 @@ export function OpsDashboardPage({ mode = 'overview' }: { mode?: 'overview' | 'a
         </div>
       </div>
 
-      {/* Live World & Sri Lanka 25-District Map */}
+      {/* Live World & Real Sri Lanka 25-District Map */}
       <OpsLiveGeoMap districtCounts={overview?.districtCounts || {}} />
 
       {/* Bottom Charts Row */}
@@ -214,9 +236,17 @@ export function OpsDashboardPage({ mode = 'overview' }: { mode?: 'overview' | 'a
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.18} />
-                <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip />
+                <XAxis dataKey="month" tick={{ fontSize: 11, fill: theme === 'dark' ? '#98a6c7' : '#666' }} />
+                <YAxis tick={{ fontSize: 11, fill: theme === 'dark' ? '#98a6c7' : '#666' }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: theme === 'dark' ? '#121626' : '#ffffff',
+                    borderColor: theme === 'dark' ? '#282f45' : '#e5e7eb',
+                    borderRadius: '12px',
+                    color: theme === 'dark' ? '#f4f6ff' : '#000000',
+                    fontSize: '12px',
+                  }}
+                />
                 <Area type="monotone" dataKey="revenue" stroke="#10B981" strokeWidth={2} fillOpacity={1} fill="url(#opsMintGrad)" />
                 <Area type="monotone" dataKey="scripts" stroke="#D98A3C" strokeWidth={2} fillOpacity={0} />
               </AreaChart>

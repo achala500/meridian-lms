@@ -173,11 +173,12 @@ export function OpsShell({ children }: { children: React.ReactNode }) {
                 </OpsButton>
               ) : (
                 <div className="space-y-3">
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-3 text-xs">
-                    Signed in as <span className="font-semibold">{user.email}</span>
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-3 text-xs space-y-1">
+                    <div>Signed in as <span className="font-semibold">{user.email}</span></div>
+                    <div className="text-[var(--ink-muted)]">Sign in with your academy owner or assigned staff Google account to continue.</div>
                   </div>
                   <OpsButton variant="outline" onClick={signOut} className="w-full h-10 rounded-xl">
-                    <LogOut className="h-4 w-4" /> Switch account
+                    <LogOut className="h-4 w-4" /> Switch Google account
                   </OpsButton>
                 </div>
               )}

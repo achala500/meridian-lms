@@ -1,15 +1,22 @@
 import React, { useMemo, useState } from 'react';
-import { geoNaturalEarth1, geoPath } from 'd3-geo';
+import { geoMercator, geoNaturalEarth1, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
 import worldAtlas from 'world-atlas/countries-110m.json';
-import { DISTRICTS, INTERNATIONAL_HUBS, type ExamCenter } from '@meridian/shared';
+import { DISTRICTS, INTERNATIONAL_HUBS, SRI_LANKA_GEO, type ExamCenter } from '@meridian/shared';
 import { cn } from '@/lib/utils';
 import { Globe, MapPin, Pause, Play } from 'lucide-react';
 
-// Accurate simplified coastline polygon of Sri Lanka in our 320x480 SVG coordinate space
-const SRI_LANKA_PATH =
-  'M108,24 C118,24 128,38 134,54 C144,72 162,92 178,118 C196,144 214,174 232,202 C250,232 262,262 256,298 C250,334 242,368 228,396 C210,420 184,442 156,448 C134,448 112,436 102,414 C92,388 80,356 76,324 C70,292 68,262 72,226 C74,190 78,156 84,126 C90,94 96,64 100,40 Z';
+const KEY_HUB_LABELS: Record<string, { dx: number; dy: number; align: 'start' | 'end' | 'middle' }> = {
+  jaffna: { dx: 10, dy: 4, align: 'start' },
+  anuradhapura: { dx: 9, dy: 3, align: 'start' },
+  trincomalee: { dx: 9, dy: 3, align: 'start' },
+  kandy: { dx: 9, dy: 3, align: 'start' },
+  colombo: { dx: -10, dy: 4, align: 'end' },
+  batticaloa: { dx: 9, dy: 3, align: 'start' },
+  galle: { dx: -9, dy: 12, align: 'end' },
+  hambantota: { dx: 8, dy: 11, align: 'start' },
+};
 
 export function WorldSriLankaMap({
   centers,
@@ -25,6 +32,17 @@ export function WorldSriLankaMap({
   const [mode, setMode] = useState<'SL' | 'WORLD'>('SL');
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState<{ title: string; subtitle: string; stat: string } | null>(null);
+
+  const slMap = useMemo(() => {
+    const projection = geoMercator().fitExtent([[34, 24], [286, 456]], SRI_LANKA_GEO);
+    const pathGen = geoPath(projection);
+    const project = (lng: number, lat: number): [number, number] => projection([lng, lat]) || [160, 240];
+    return {
+      outlineD: pathGen(SRI_LANKA_GEO) || '',
+      project,
+      colombo: project(79.8612, 6.9271),
+    };
+  }, []);
 
   const worldPaths = useMemo(() => {
     const topo = worldAtlas as unknown as Topology<{ countries: GeometryCollection }>;
@@ -91,42 +109,62 @@ export function WorldSriLankaMap({
         </div>
       </div>
 
-      <div className="relative h-[340px] w-full bg-[#F8FAFC] dark:bg-[#0B0F1E]">
+      <div className="relative h-[380px] w-full bg-[#F1F5F9] dark:bg-[#0B0F1E]">
         {mode === 'SL' ? (
           <div className="flex h-full items-center justify-center px-4">
-            <svg viewBox="0 0 320 480" className="h-full max-h-[325px] w-auto overflow-visible">
+            <svg viewBox="0 0 320 480" className="h-full max-h-[365px] w-auto overflow-visible" role="img" aria-label="Accurate map of Sri Lanka showing 25 exam districts">
               <defs>
-                <radialGradient id="slGlow" cx="50%" cy="50%" r="55%">
-                  <stop offset="0%" stopColor="#76FB91" stopOpacity="0.32" />
+                <radialGradient id="slGlow" cx="50%" cy="52%" r="54%">
+                  <stop offset="0%" stopColor="#76FB91" stopOpacity="0.34" />
                   <stop offset="100%" stopColor="#76FB91" stopOpacity="0" />
                 </radialGradient>
+                <pattern id="slGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+                  <path d="M 32 0 L 0 0 0 32" fill="none" className="stroke-slate-300/45 dark:stroke-[#1E2A45]" strokeWidth="0.6" />
+                </pattern>
+                <filter id="slShadow" x="-15%" y="-10%" width="130%" height="125%">
+                  <feDropShadow dx="0" dy="8" stdDeviation="8" floodColor="#0F172A" floodOpacity="0.14" />
+                </filter>
               </defs>
-              <circle cx="155" cy="250" r="145" fill="url(#slGlow)" />
+
+              <rect x="-80" y="0" width="480" height="480" fill="url(#slGrid)" />
+              <circle cx="160" cy="250" r="165" fill="url(#slGlow)" />
+
+              {/* Real Natural Earth 1:10m Sri Lanka coastline (includes Jaffna Peninsula & islands) */}
               <path
-                d={SRI_LANKA_PATH}
-                className="fill-white stroke-slate-300 dark:fill-[#161D33] dark:stroke-[#2D3A5C]"
-                strokeWidth="2"
+                d={slMap.outlineD}
+                filter="url(#slShadow)"
+                className="fill-white stroke-[#0F766E]/65 dark:fill-[#152039] dark:stroke-[#53F2C4]/65"
+                strokeWidth="1.6"
+                strokeLinejoin="round"
               />
-              {/* Animated hub arcs radiating from Colombo */}
-              {['jaffna', 'kandy', 'galle', 'batticaloa', 'anuradhapura', 'kurunegala', 'badulla'].map((targetId) => {
+
+              {/* Animated hub arcs radiating from real Colombo coordinate */}
+              {['jaffna', 'kandy', 'galle', 'batticaloa', 'anuradhapura', 'trincomalee', 'kurunegala', 'badulla'].map((targetId) => {
                 const d = DISTRICTS.find((x) => x.id === targetId);
                 if (!d) return null;
+                const [tx, ty] = slMap.project(d.lng, d.lat);
+                const [cx, cy] = slMap.colombo;
+                const mx = (cx + tx) / 2 - (tx > cx ? 12 : -10);
+                const my = (cy + ty) / 2 - 14;
                 return (
                   <path
                     key={targetId}
-                    d={`M 84 338 Q ${(84 + d.svgX) / 2 - 14} ${(338 + d.svgY) / 2 - 18} ${d.svgX} ${d.svgY}`}
+                    d={`M ${cx} ${cy} Q ${mx} ${my} ${tx} ${ty}`}
                     fill="none"
-                    className={cn('stroke-[#2563EB]/45 dark:stroke-[#53F2C4]/50', !paused && 'animate-arc-flow')}
-                    strokeWidth="1.5"
+                    className={cn('stroke-[#2563EB]/50 dark:stroke-[#53F2C4]/55', !paused && 'animate-arc-flow')}
+                    strokeWidth="1.4"
                   />
                 );
               })}
 
               {DISTRICTS.map((district) => {
+                const [px, py] = slMap.project(district.lng, district.lat);
                 const matching = centers.filter((c) => c.districtId === district.id);
                 const count = matching.length;
+                const isColombo = district.id === 'colombo';
                 const isSelected = matching.some((c) => c.id === selectedCenterId);
-                const radius = count >= 4 ? 7 : count >= 2 ? 5.5 : 4;
+                const radius = isColombo ? 6.5 : count >= 3 ? 5.5 : count >= 1 ? 4.4 : 3.2;
+                const labelCfg = KEY_HUB_LABELS[district.id];
                 return (
                   <g
                     key={district.id}
@@ -141,28 +179,42 @@ export function WorldSriLankaMap({
                     onMouseLeave={() => setHovered(null)}
                     onClick={() => matching[0] && onSelectCenter?.(matching[0])}
                   >
-                    {!paused && count >= 2 && (
+                    {!paused && (isColombo || count >= 3) && (
                       <circle
-                        cx={district.svgX}
-                        cy={district.svgY}
-                        r={radius + 3}
-                        className="animate-pulse-ring fill-none stroke-[#10B981] dark:stroke-[#53F2C4]"
-                        strokeWidth="1.5"
+                        cx={px}
+                        cy={py}
+                        r={radius + 4}
+                        className={cn(
+                          'animate-pulse-ring fill-none',
+                          isColombo ? 'stroke-[#D97706]' : 'stroke-[#10B981] dark:stroke-[#53F2C4]'
+                        )}
+                        strokeWidth="1.6"
                       />
                     )}
                     <circle
-                      cx={district.svgX}
-                      cy={district.svgY}
-                      r={isSelected ? radius + 2.5 : radius}
+                      cx={px}
+                      cy={py}
+                      r={isSelected ? radius + 2 : radius}
                       className={cn(
                         'transition-all',
-                        isSelected
-                          ? 'fill-[#D97706] stroke-white stroke-2'
+                        isSelected || isColombo
+                          ? 'fill-[#D97706] stroke-white dark:stroke-[#0B0F1E] stroke-[1.8]'
                           : count > 0
-                          ? 'fill-neutral-900 stroke-[#76FB91] stroke-[1.8] dark:fill-[#53F2C4] dark:stroke-[#090B16]'
-                          : 'fill-slate-300 dark:fill-slate-600'
+                          ? 'fill-neutral-900 stroke-[#76FB91] stroke-[1.6] dark:fill-[#53F2C4] dark:stroke-[#0B0F1E]'
+                          : 'fill-slate-400 dark:fill-slate-500'
                       )}
                     />
+                    {labelCfg && (
+                      <text
+                        x={px + labelCfg.dx}
+                        y={py + labelCfg.dy}
+                        textAnchor={labelCfg.align}
+                        className="pointer-events-none fill-slate-700 dark:fill-slate-200 font-mono text-[9px] font-semibold"
+                        style={{ paintOrder: 'stroke', strokeWidth: 3 }}
+                      >
+                        {district.name}
+                      </text>
+                    )}
                   </g>
                 );
               })}

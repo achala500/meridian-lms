@@ -18,6 +18,7 @@ import {
   MessageSquare,
   Moon,
   Search,
+  Shield,
   Sun,
   Users,
   X,
@@ -56,7 +57,7 @@ export function MeridianLogo({ compact = false }: { compact?: boolean }) {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { user, profile, locale, setLocale, theme, toggleTheme, login, logout, authFallbackUrl } = useApp();
+  const { user, profile, isStaff, opsAppUrl, locale, setLocale, theme, toggleTheme, login, logout, authFallbackUrl } = useApp();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const navigate = useNavigate();
@@ -114,6 +115,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
             <span className="font-mono font-semibold tabular-nums">{profile?.rewardPoints || 0}</span>
           </Link>
+          {isStaff && opsAppUrl && (
+            <a
+              href={opsAppUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between rounded-xl bg-[#76FB91]/20 border border-[#76FB91]/50 dark:bg-[#143338] dark:border-[#1E454C] px-3 py-2 text-xs font-semibold text-emerald-950 dark:text-[#65FFDA] hover:opacity-90"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Shield className="h-3.5 w-3.5" />
+                Staff Console
+              </span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
           <a
             href="/docs/Meridian_Academy_Documentation.pdf"
             target="_blank"

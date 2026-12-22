@@ -44,7 +44,7 @@ const firebaseConfig = JSON.parse(
 );
 
 const { auth, db } = initFirebaseAdmin(firebaseConfig);
-const { requireAuth } = createAuthMiddleware({ auth, db });
+const { requireAuth, loadStaffRole } = createAuthMiddleware({ auth, db });
 const storage = createStorageAdapter(db);
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 14 * 1024 * 1024 } });
 
@@ -159,18 +159,51 @@ app.post('/api/public/forms/:slug/submit', async (req, res) => {
     if (!form || !form.active) return res.status(404).json({ error: 'Form not available.' });
     if (form.requiresAuth) return res.status(401).json({ error: 'Please sign in with Google to submit this form.' });
 
+    let authedUser = null;
+    const authHeader = req.headers.authorization || '';
+    if (authHeader.startsWith('Bearer ')) {
+      try {
+        const decoded = await auth.verifyIdToken(authHeader.slice(7).trim());
+        authedUser = { uid: decoded.uid, email: (decoded.email || '').toLowerCase(), name: decoded.name || decoded.email || 'Student' };
+      } catch {
+        // Public forms still accept anonymous submissions if token is stale
+      }
+    }
+
+    const answers = req.body?.answers && typeof req.body.answers === 'object' ? req.body.answers : {};
+    const respondentEmail = authedUser?.email || String(req.body?.email || '').slice(0, 200);
     const id = `fr_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+    const now = new Date().toISOString();
     const record = {
       id,
       formId: form.id,
       formTitle: form.title,
-      ownerId: 'public',
-      respondentEmail: String(req.body?.email || '').slice(0, 200),
-      answers: req.body?.answers && typeof req.body.answers === 'object' ? req.body.answers : {},
+      ownerId: authedUser?.uid || 'public',
+      respondentEmail,
+      answers,
       status: 'NEW',
-      submittedAt: new Date().toISOString(),
+      submittedAt: now,
     };
     await db.collection('form_responses').doc(id).set(record);
+
+    if (form.templateType === 'SURVEY_FEEDBACK') {
+      const topic = String(answers.f_topic || 'Feedback');
+      const detail = String(answers.f_message || Object.values(answers).join(' | ')).slice(0, 2000);
+      await db.collection('messages').doc(`msg_${id}`).set({
+        id: `msg_${id}`,
+        threadId: `thr_${id}`,
+        channel: 'CHAT',
+        senderUid: authedUser?.uid || 'public',
+        senderName: authedUser?.name || respondentEmail || 'Guest Student',
+        senderEmail: respondentEmail,
+        targetAudience: 'STAFF',
+        subject: `${topic} (${id})`,
+        body: detail,
+        status: 'SENT',
+        createdAt: now,
+      });
+    }
+
     res.json({ ok: true, id });
   } catch (err) {
     console.error('public form submit error:', err);
@@ -203,15 +236,16 @@ app.get('/api/me', requireAuth, async (req, res) => {
       await ref.set(profile);
       snap = await ref.get();
     }
-    const [enrollSnap, staffSnap] = await Promise.all([
+    const [enrollSnap, staff] = await Promise.all([
       db.collection('enrollments').where('ownerId', '==', req.user.uid).get(),
-      db.collection('staff_roles').doc(req.user.uid).get(),
+      loadStaffRole(req.user),
     ]);
     res.json({
       profile: snap.data(),
       enrollments: enrollSnap.docs.map((d) => d.data()),
-      isStaff: staffSnap.exists && Boolean(staffSnap.data()?.active),
-      staffRole: staffSnap.exists ? staffSnap.data()?.role : null,
+      isStaff: Boolean(staff && staff.active),
+      staffRole: staff?.role || null,
+      opsAppUrl: process.env.OPS_APP_URL || '',
     });
   } catch (err) {
     console.error('/api/me error:', err);

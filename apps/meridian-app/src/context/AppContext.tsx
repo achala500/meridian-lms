@@ -37,6 +37,7 @@ interface AppContextValue {
   enrollments: EnrollmentRecord[];
   isStaff: boolean;
   staffRole: string | null;
+  opsAppUrl: string;
   locale: Locale;
   setLocale: (l: Locale) => void;
   theme: 'light' | 'dark';
@@ -58,6 +59,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [enrollments, setEnrollments] = useState<EnrollmentRecord[]>([]);
   const [isStaff, setIsStaff] = useState(false);
   const [staffRole, setStaffRole] = useState<string | null>(null);
+  const [opsAppUrl, setOpsAppUrl] = useState('');
   const [authFallbackUrl, setAuthFallbackUrl] = useState<string | null>(null);
   const [locale, setLocaleState] = useState<Locale>(() => {
     try {
@@ -110,6 +112,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         rewards: Array.isArray(data.rewards) && data.rewards.length ? data.rewards : REWARD_CATALOG,
         opsUrl: data.opsUrl,
       });
+      if (data.opsUrl) setOpsAppUrl((prev) => prev || String(data.opsUrl));
     } catch {
       // Keep built-in public catalog ready offline
     }
@@ -129,11 +132,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         enrollments: EnrollmentRecord[];
         isStaff: boolean;
         staffRole: string | null;
+        opsAppUrl?: string;
       }>('/api/me');
       setProfile(data.profile);
       setEnrollments(data.enrollments || []);
       setIsStaff(Boolean(data.isStaff));
       setStaffRole(data.staffRole);
+      if (data.opsAppUrl) setOpsAppUrl(data.opsAppUrl);
     } catch (err) {
       console.error('Failed to load profile:', err);
     }
@@ -185,6 +190,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         enrollments,
         isStaff,
         staffRole,
+        opsAppUrl,
         locale,
         setLocale,
         theme,

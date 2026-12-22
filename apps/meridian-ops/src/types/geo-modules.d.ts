@@ -2,9 +2,11 @@ declare module 'd3-geo' {
   export interface GeoProjection {
     scale(value: number): this;
     translate(point: [number, number]): this;
+    fitExtent(extent: [[number, number], [number, number]], object: unknown): this;
     (coordinates: [number, number]): [number, number] | null;
   }
   export function geoNaturalEarth1(): GeoProjection;
+  export function geoMercator(): GeoProjection;
   export function geoPath(projection?: GeoProjection): (object: unknown) => string | null;
 }
 

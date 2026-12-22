@@ -431,7 +431,10 @@ function initFirebaseAdmin(firebaseConfig2) {
   }
   return { app: _adminApp, auth: _auth, db: _db };
 }
-var OWNER_EMAIL = (process.env.OWNER_EMAIL || "aimssssff@gmail.com").trim().toLowerCase();
+var OWNER_EMAILS = new Set(
+  (process.env.OWNER_EMAIL || "aimssssff@gmail.com").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)
+);
+var OWNER_EMAIL = [...OWNER_EMAILS][0] || "aimssssff@gmail.com";
 var ROLE_RANK2 = {
   SUPER_ADMIN: 100,
   ACADEMY_DIRECTOR: 90,
@@ -477,10 +480,12 @@ function createAuthMiddleware({ auth: auth2, db: db2 }) {
       const data = snap.data();
       if (data?.active) return data;
     }
-    if (decoded.email && decoded.email.toLowerCase() === OWNER_EMAIL && decoded.email_verified) {
+    const isVerified = Boolean(decoded.email_verified || decoded.emailVerified);
+    const emailLower = (decoded.email || "").trim().toLowerCase();
+    if (emailLower && OWNER_EMAILS.has(emailLower) && isVerified) {
       const ownerRecord = {
         uid: decoded.uid,
-        email: decoded.email.toLowerCase(),
+        email: emailLower,
         displayName: decoded.name || "Academy Owner",
         role: "SUPER_ADMIN",
         provinceIds: [],

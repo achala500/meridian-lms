@@ -4,16 +4,16 @@ import { ROLE_RANK, STAFF_ROLES, type RoleTier, type StaffRoleRecord } from './t
  * Sri Lankan old NIC (9 digits + V/X) or new NIC (12 digits).
  */
 export function isValidSriLankanNic(nic: string): boolean {
-  const clean = nic.trim().toUpperCase();
+  const clean = nic.replace(/[\s-]/g, '').toUpperCase();
   return /^([0-9]{9}[VX]|[0-9]{12})$/.test(clean);
 }
 
 /**
- * Sri Lankan mobile number (07xxxxxxxx or +947xxxxxxxx).
+ * Sri Lankan mobile number (07xxxxxxxx, +947xxxxxxxx, 947xxxxxxxx, or 7xxxxxxxx).
  */
 export function isValidSriLankanPhone(phone: string): boolean {
-  const clean = phone.replace(/[\s-]/g, '');
-  return /^(\+94|0)7[01245678][0-9]{7}$/.test(clean);
+  const clean = phone.replace(/[\s\-()]/g, '');
+  return /^(\+?94|0)?7[0-9]{8}$/.test(clean);
 }
 
 /**

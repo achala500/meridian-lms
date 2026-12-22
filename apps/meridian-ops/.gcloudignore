@@ -1,0 +1,15 @@
+.git/
+.env
+.env.*
+src/
+*.map
+*.tsbuildinfo
+node_modules/.cache/
+coverage/
+.cache/
+.turbo/
+tests/
+tsconfig*.json
+vite.config.*
+tailwind.config.*
+postcss.config.*

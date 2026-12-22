@@ -1,0 +1,92 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-muted: #f0f1f4;
+  --border: #e4e6eb;
+  --ink: #0a0c12;
+  --ink-muted: #5c6370;
+  --accent: #2563eb;
+  --mint: #76fb91;
+  --amber: #d97706;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #090b16;
+  --surface: #121626;
+  --surface-muted: #191e34;
+  --border: #282f45;
+  --ink: #f4f6ff;
+  --ink-muted: #98a6c7;
+  --accent: #53f2c4;
+  --mint: #53f2c4;
+  --amber: #d98a3c;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Sinhala', system-ui, sans-serif;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+.dark body {
+  background-image:
+    radial-gradient(at 15% 5%, rgba(16, 84, 84, 0.25), transparent 50%),
+    radial-gradient(at 88% 20%, rgba(85, 63, 160, 0.2), transparent 50%);
+  background-attachment: fixed;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.synetica-aurora {
+  background:
+    radial-gradient(circle at 82% 20%, rgba(118, 251, 145, 0.34), transparent 55%),
+    radial-gradient(circle at 12% 90%, rgba(118, 251, 145, 0.18), transparent 50%),
+    #ffffff;
+}
+
+.dark .synetica-aurora {
+  background:
+    radial-gradient(circle at 82% 20%, rgba(83, 242, 196, 0.16), transparent 55%),
+    radial-gradient(circle at 12% 90%, rgba(37, 99, 235, 0.16), transparent 50%),
+    #121626;
+}
+
+@keyframes meridian-pulse-ring {
+  0% { transform: scale(0.9); opacity: 0.75; }
+  70% { transform: scale(2.2); opacity: 0; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+.animate-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: meridian-pulse-ring 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+@keyframes meridian-dash-flow {
+  from { stroke-dashoffset: 36; }
+  to { stroke-dashoffset: 0; }
+}
+
+.animate-arc-flow {
+  stroke-dasharray: 6 6;
+  animation: meridian-dash-flow 2.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-ring,
+  .animate-arc-flow {
+    animation: none;
+  }
+}

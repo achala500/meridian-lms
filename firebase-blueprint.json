@@ -1,0 +1,417 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated platform user profile and verification state",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "studentId": { "type": "string", "maxLength": 32 },
+        "nic": { "type": "string", "maxLength": 16 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "provinceId": { "type": "string", "maxLength": 32 },
+        "districtId": { "type": "string", "maxLength": 32 },
+        "school": { "type": "string", "maxLength": 140 },
+        "batchYear": { "type": "string", "maxLength": 8 },
+        "stream": { "type": "string", "maxLength": 40 },
+        "curriculum": { "type": "string", "maxLength": 32 },
+        "centerId": { "type": "string", "maxLength": 16 },
+        "verificationStatus": { "type": "string", "maxLength": 24 },
+        "accountStatus": { "type": "string", "maxLength": 24 },
+        "rewardPoints": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["uid", "email", "displayName", "verificationStatus", "accountStatus"]
+    },
+    "StaffRole": {
+      "title": "StaffRole",
+      "description": "Server-managed 8-tier RBAC assignment with regional/subject scopes",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "role": { "type": "string", "maxLength": 40 },
+        "provinceIds": { "type": "array" },
+        "centerIds": { "type": "array" },
+        "subjectIds": { "type": "array" },
+        "linkedStudentUids": { "type": "array" },
+        "ratePerScriptLkr": { "type": "number" },
+        "active": { "type": "boolean" },
+        "assignedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["uid", "email", "role", "active"]
+    },
+    "Center": {
+      "title": "Center",
+      "description": "Island-wide physical exam center with schedule slots and capacity",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 16 },
+        "name": { "type": "string", "maxLength": 120 },
+        "city": { "type": "string", "maxLength": 80 },
+        "districtId": { "type": "string", "maxLength": 32 },
+        "provinceId": { "type": "string", "maxLength": 32 },
+        "address": { "type": "string", "maxLength": 240 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "telegramHandle": { "type": "string", "maxLength": 80 },
+        "mapsUrl": { "type": "string", "maxLength": 400 },
+        "openDays": { "type": "array" },
+        "slots": { "type": "array" },
+        "capacity": { "type": "number" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["id", "name", "city", "districtId", "provinceId", "active"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Course catalog record across A/L, O/L, Edexcel, and Cambridge",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "title": { "type": "string", "maxLength": 160 },
+        "titleSi": { "type": "string", "maxLength": 160 },
+        "subjectId": { "type": "string", "maxLength": 40 },
+        "curriculum": { "type": "string", "maxLength": 32 },
+        "batchYear": { "type": "string", "maxLength": 8 },
+        "teacherName": { "type": "string", "maxLength": 100 },
+        "classType": { "type": "string", "maxLength": 32 },
+        "monthlyFeeLkr": { "type": "number" },
+        "bundleFeeLkr": { "type": "number" },
+        "isFree": { "type": "boolean" },
+        "isPublic": { "type": "boolean" },
+        "published": { "type": "boolean" }
+      },
+      "required": ["id", "title", "subjectId", "curriculum", "batchYear", "published"]
+    },
+    "Paper": {
+      "title": "Paper",
+      "description": "Exam paper definition supporting 4 session modes and 9 lifecycle states",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "courseId": { "type": "string", "maxLength": 64 },
+        "subjectId": { "type": "string", "maxLength": 40 },
+        "title": { "type": "string", "maxLength": 160 },
+        "mode": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "maxLength": 24 },
+        "isPublicPaper": { "type": "boolean" },
+        "isPublic": { "type": "boolean" },
+        "monthKey": { "type": "string", "maxLength": 16 },
+        "batchYear": { "type": "string", "maxLength": 8 },
+        "mcqCount": { "type": "number" },
+        "partTwoMaxMarks": { "type": "number" },
+        "markerRateLkr": { "type": "number" },
+        "opensAt": { "type": "string", "maxLength": 40 },
+        "closesAt": { "type": "string", "maxLength": 40 },
+        "masterPdfFileId": { "type": "string", "maxLength": 80 },
+        "masterPdfSiFileId": { "type": "string", "maxLength": 80 },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "subjectId", "title", "mode", "status", "markerRateLkr"]
+    },
+    "PaperAnswerKey": {
+      "title": "PaperAnswerKey",
+      "description": "Server-only Part I MCQ answer keys (zero client access)",
+      "type": "object",
+      "properties": {
+        "paperId": { "type": "string", "maxLength": 64 },
+        "answers": { "type": "object" },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["paperId", "answers"]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "Student exam paper submission and marking lifecycle record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "paperId": { "type": "string", "maxLength": 64 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "studentId": { "type": "string", "maxLength": 32 },
+        "blindCode": { "type": "string", "maxLength": 32 },
+        "districtId": { "type": "string", "maxLength": 32 },
+        "centerId": { "type": "string", "maxLength": 16 },
+        "batchYear": { "type": "string", "maxLength": 8 },
+        "mcqAnswers": { "type": "object" },
+        "partTwoPdfFileId": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "maxLength": 24 },
+        "claimStatus": { "type": "string", "maxLength": 24 },
+        "claimedBy": { "type": "string", "maxLength": 128 },
+        "leaseExpiresAt": { "type": "string", "maxLength": 40 },
+        "mcqScore": { "type": "number" },
+        "partTwoScore": { "type": "number" },
+        "totalScore": { "type": "number" },
+        "zScore": { "type": "number" },
+        "islandRank": { "type": "number" },
+        "districtRank": { "type": "number" },
+        "centerRank": { "type": "number" },
+        "released": { "type": "boolean" },
+        "submittedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "paperId", "ownerId", "blindCode", "status", "claimStatus", "released"]
+    },
+    "MarkerPayoutEntry": {
+      "title": "MarkerPayoutEntry",
+      "description": "Immutable per-script payout ledger row for human marking panelists",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "paperId": { "type": "string", "maxLength": 64 },
+        "submissionId": { "type": "string", "maxLength": 80 },
+        "markerUid": { "type": "string", "maxLength": 128 },
+        "rateLkr": { "type": "number" },
+        "status": { "type": "string", "maxLength": 24 },
+        "markedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "paperId", "submissionId", "markerUid", "rateLkr", "status"]
+    },
+    "Enrollment": {
+      "title": "Enrollment",
+      "description": "Monthly Jan-Dec course unlock record per student",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "courseId": { "type": "string", "maxLength": 64 },
+        "monthKey": { "type": "string", "maxLength": 16 },
+        "status": { "type": "string", "maxLength": 24 },
+        "source": { "type": "string", "maxLength": 32 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "courseId", "monthKey", "status"]
+    },
+    "PaymentSlip": {
+      "title": "PaymentSlip",
+      "description": "Bank deposit slip upload awaiting finance review",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "studentId": { "type": "string", "maxLength": 32 },
+        "courseId": { "type": "string", "maxLength": 64 },
+        "monthKey": { "type": "string", "maxLength": 16 },
+        "amountLkr": { "type": "number" },
+        "bankName": { "type": "string", "maxLength": 80 },
+        "reference": { "type": "string", "maxLength": 80 },
+        "slipFileId": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "maxLength": 24 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "courseId", "monthKey", "amountLkr", "status"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Student fee invoice or marker payout invoice document",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "invoiceNumber": { "type": "string", "maxLength": 40 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "kind": { "type": "string", "maxLength": 24 },
+        "recipientName": { "type": "string", "maxLength": 120 },
+        "recipientEmail": { "type": "string", "maxLength": 200 },
+        "lineItems": { "type": "array" },
+        "subtotalLkr": { "type": "number" },
+        "discountLkr": { "type": "number" },
+        "totalLkr": { "type": "number" },
+        "status": { "type": "string", "maxLength": 24 },
+        "dueDate": { "type": "string", "maxLength": 24 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "invoiceNumber", "kind", "totalLkr", "status"]
+    },
+    "FormDefinition": {
+      "title": "FormDefinition",
+      "description": "Fillout-grade multi-page conditional form schema",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "slug": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 160 },
+        "templateType": { "type": "string", "maxLength": 40 },
+        "pages": { "type": "array" },
+        "isPublic": { "type": "boolean" },
+        "requiresAuth": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "slug", "title", "pages", "active"]
+    },
+    "FormResponse": {
+      "title": "FormResponse",
+      "description": "Submitted form response with optional file uploads",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "formId": { "type": "string", "maxLength": 64 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "answers": { "type": "object" },
+        "status": { "type": "string", "maxLength": 24 },
+        "submittedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "formId", "answers", "status"]
+    },
+    "AttendanceScan": {
+      "title": "AttendanceScan",
+      "description": "Verified Ed25519 QR or Code128 exam hall check-in",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "studentUid": { "type": "string", "maxLength": 128 },
+        "studentId": { "type": "string", "maxLength": 32 },
+        "centerId": { "type": "string", "maxLength": 16 },
+        "paperId": { "type": "string", "maxLength": 64 },
+        "scriptBarcode": { "type": "string", "maxLength": 64 },
+        "scannedBy": { "type": "string", "maxLength": 128 },
+        "result": { "type": "string", "maxLength": 24 },
+        "scannedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "studentId", "centerId", "scannedBy", "result"]
+    },
+    "TuteDispatch": {
+      "title": "TuteDispatch",
+      "description": "Courier or Speed Post study-pack dispatch tracking",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "studentId": { "type": "string", "maxLength": 32 },
+        "title": { "type": "string", "maxLength": 160 },
+        "method": { "type": "string", "maxLength": 24 },
+        "trackingCode": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "maxLength": 24 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "title", "method", "status"]
+    },
+    "CalendarEvent": {
+      "title": "CalendarEvent",
+      "description": "Class, paper session, seminar, or ops event",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "title": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 24 },
+        "startsAt": { "type": "string", "maxLength": 40 },
+        "endsAt": { "type": "string", "maxLength": 40 },
+        "batchYear": { "type": "string", "maxLength": 8 },
+        "centerId": { "type": "string", "maxLength": 16 },
+        "scope": { "type": "string", "maxLength": 16 },
+        "isPublic": { "type": "boolean" }
+      },
+      "required": ["id", "title", "category", "startsAt", "endsAt", "scope"]
+    },
+    "BoardCard": {
+      "title": "BoardCard",
+      "description": "Kanban workflow card for papers, marking batches, NIC approvals, and dispatches",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "title": { "type": "string", "maxLength": 160 },
+        "column": { "type": "string", "maxLength": 24 },
+        "category": { "type": "string", "maxLength": 32 },
+        "priority": { "type": "string", "maxLength": 16 },
+        "assigneeUid": { "type": "string", "maxLength": 128 },
+        "dueDate": { "type": "string", "maxLength": 24 },
+        "order": { "type": "number" }
+      },
+      "required": ["id", "title", "column", "priority"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Email broadcast or support chat message",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "threadId": { "type": "string", "maxLength": 80 },
+        "channel": { "type": "string", "maxLength": 24 },
+        "senderUid": { "type": "string", "maxLength": 128 },
+        "senderName": { "type": "string", "maxLength": 120 },
+        "recipientUid": { "type": "string", "maxLength": 128 },
+        "subject": { "type": "string", "maxLength": 180 },
+        "body": { "type": "string", "maxLength": 8000 },
+        "status": { "type": "string", "maxLength": 24 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "threadId", "channel", "senderUid", "body"]
+    },
+    "RegradeTicket": {
+      "title": "RegradeTicket",
+      "description": "Student mark-correction appeal ticket linked to a submission",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "paperId": { "type": "string", "maxLength": 64 },
+        "submissionId": { "type": "string", "maxLength": 80 },
+        "reason": { "type": "string", "maxLength": 1200 },
+        "status": { "type": "string", "maxLength": 24 },
+        "resolutionNote": { "type": "string", "maxLength": 1200 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "paperId", "submissionId", "reason", "status"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable governance and ops audit trail entry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "action": { "type": "string", "maxLength": 80 },
+        "targetPath": { "type": "string", "maxLength": 200 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "actorUid", "action", "createdAt"]
+    },
+    "FileBlob": {
+      "title": "FileBlob",
+      "description": "Server-validated uploaded file metadata (chunks stored in subcollection)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "mimeType": { "type": "string", "maxLength": 100 },
+        "sizeBytes": { "type": "number" },
+        "sha256": { "type": "string", "maxLength": 64 },
+        "chunkCount": { "type": "number" },
+        "purpose": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "mimeType", "sizeBytes", "sha256"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": { "schema": "User", "description": "Student & user profile records" },
+    "/staff_roles/{uid}": { "schema": "StaffRole", "description": "Server-managed 8-tier RBAC roles" },
+    "/centers/{centerId}": { "schema": "Center", "description": "Island-wide physical exam centers" },
+    "/courses/{courseId}": { "schema": "Course", "description": "Course catalog" },
+    "/papers/{paperId}": { "schema": "Paper", "description": "Exam papers and windows" },
+    "/paper_answer_keys/{paperId}": { "schema": "PaperAnswerKey", "description": "Server-only MCQ keys" },
+    "/submissions/{submissionId}": { "schema": "Submission", "description": "Exam submissions and marks" },
+    "/marker_payout_ledger/{entryId}": { "schema": "MarkerPayoutEntry", "description": "Immutable marker payout rows" },
+    "/enrollments/{enrollmentId}": { "schema": "Enrollment", "description": "Monthly course unlocks" },
+    "/payment_slips/{slipId}": { "schema": "PaymentSlip", "description": "Bank-slip approval queue" },
+    "/invoices/{invoiceId}": { "schema": "Invoice", "description": "Student & marker invoices" },
+    "/forms/{formId}": { "schema": "FormDefinition", "description": "Form Studio definitions" },
+    "/form_responses/{responseId}": { "schema": "FormResponse", "description": "Submitted form responses" },
+    "/attendance_scans/{scanId}": { "schema": "AttendanceScan", "description": "QR/Code128 hall check-ins" },
+    "/tute_dispatches/{dispatchId}": { "schema": "TuteDispatch", "description": "Courier/Speed Post tracking" },
+    "/calendar_events/{eventId}": { "schema": "CalendarEvent", "description": "Schedule and exam slots" },
+    "/board_cards/{cardId}": { "schema": "BoardCard", "description": "Kanban operations board" },
+    "/messages/{messageId}": { "schema": "Message", "description": "Email broadcasts & chat threads" },
+    "/regrade_tickets/{ticketId}": { "schema": "RegradeTicket", "description": "Mark-correction appeals" },
+    "/audit_logs/{logId}": { "schema": "AuditLog", "description": "Immutable audit trail" },
+    "/file_blobs/{fileId}": { "schema": "FileBlob", "description": "Server-only validated file metadata" },
+    "/file_blobs/{fileId}/chunks/{chunkIndex}": { "schema": "FileBlob", "description": "Server-only binary chunks" },
+    "/system_keys/{keyId}": { "schema": "AuditLog", "description": "Server-only Ed25519 signing keys" }
+  }
+}

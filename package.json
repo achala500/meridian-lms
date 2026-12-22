@@ -1,0 +1,20 @@
+{
+  "name": "meridian-lms",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "npm --prefix packages/shared run typecheck && npm --prefix apps/meridian-app run typecheck && npm --prefix apps/meridian-ops run typecheck",
+    "build:shared": "npm --prefix packages/shared run build",
+    "build:app": "npm --prefix apps/meridian-app run build",
+    "build:ops": "npm --prefix apps/meridian-ops run build",
+    "build": "npm run build:shared && npm run build:app && npm run build:ops",
+    "test:unit": "node --test tests/unit/*.test.mjs",
+    "docs:pdf": "node scripts/generate-docs-pdf.mjs",
+    "dev:app": "npm --prefix apps/meridian-app run dev",
+    "dev:ops": "npm --prefix apps/meridian-ops run dev"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

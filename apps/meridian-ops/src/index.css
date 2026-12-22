@@ -1,0 +1,108 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --bg: #ededed;
+  --rail: #ffffff;
+  --surface: #ffffff;
+  --surface-muted: #f4f4f6;
+  --border: rgba(0, 0, 0, 0.08);
+  --ink: #000000;
+  --ink-muted: #666666;
+  --cta-bg: #000000;
+  --cta-ink: #ffffff;
+  --mint: #76fb91;
+  --mint-active-bg: #000000;
+  --mint-active-ink: #76fb91;
+  --amber: #d97706;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #090b16;
+  --rail: #101322;
+  --surface: #121626;
+  --surface-muted: #191e34;
+  --border: #282f45;
+  --ink: #f4f6ff;
+  --ink-muted: #98a6c7;
+  --cta-bg: #53f2c4;
+  --cta-ink: #071916;
+  --mint: #53f2c4;
+  --mint-active-bg: #143338;
+  --mint-active-ink: #65ffda;
+  --amber: #d98a3c;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Outfit', 'Inter', 'Noto Sans Sinhala', system-ui, sans-serif;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+.dark body {
+  background-image:
+    radial-gradient(at 25% 12%, rgba(16, 84, 84, 0.34), transparent 55%),
+    radial-gradient(at 85% 75%, rgba(85, 63, 160, 0.28), transparent 55%);
+  background-attachment: fixed;
+}
+
+.ops-caption {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.synetica-aurora {
+  background:
+    radial-gradient(circle at 80% 15%, rgba(118, 251, 145, 0.38), transparent 55%),
+    radial-gradient(circle at 12% 88%, rgba(118, 251, 145, 0.2), transparent 50%),
+    #ffffff;
+}
+
+.dark .synetica-aurora {
+  background:
+    radial-gradient(circle at 80% 15%, rgba(83, 242, 196, 0.18), transparent 55%),
+    radial-gradient(circle at 12% 88%, rgba(217, 138, 60, 0.12), transparent 50%),
+    #121626;
+}
+
+@keyframes ops-pulse-ring {
+  0% { transform: scale(0.9); opacity: 0.85; }
+  70% { transform: scale(2.4); opacity: 0; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+.animate-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ops-pulse-ring 2.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+@keyframes ops-dash-flow {
+  from { stroke-dashoffset: 36; }
+  to { stroke-dashoffset: 0; }
+}
+
+.animate-arc-flow {
+  stroke-dasharray: 6 6;
+  animation: ops-dash-flow 2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-ring,
+  .animate-arc-flow {
+    animation: none;
+  }
+}

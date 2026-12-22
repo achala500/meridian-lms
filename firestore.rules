@@ -1,0 +1,173 @@
+rules_version = '2';
+
+// ============================================================================
+// Meridian LMS — Cloud Firestore Security Rules (Zero Direct Browser Access)
+// ============================================================================
+// Project:  halogen-progress-r1b2m
+// Database: meridian-lms-db (Firestore Enterprise)
+//
+// Prototype rules — review and test before production deployment (e.g., via
+// the Firebase Emulator / rules unit tests and dry-run checks).
+//
+// Security model:
+// - ALL browser reads and writes flow exclusively through the authenticated
+//   Express backends (`apps/meridian-app` and `apps/meridian-ops`) using the
+//   Firebase Admin SDK, which bypasses these rules and enforces:
+//     * Verified Firebase ID tokens + 8-tier RBAC & bootstrap owner checks
+//     * Field-level redaction (unreleased marks, answer keys, `claimedByEmail`,
+//       `accessCode`, staff emails, and blind-marking anonymity)
+//     * Atomic transactions, magic-byte file validation, and NIC watermarking
+// - Direct client SDK access is completely disabled across every collection
+//   and subcollection (`allow read, write: if false;`). Do NOT open direct
+//   browser reads without splitting redacted/private fields into server-only
+//   collections and adding region/subject scoping + emulator tests.
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------------------
+    // 1. Server-Only Sensitive Collections & Binary Storage
+    // ------------------------------------------------------------------------
+
+    match /paper_answer_keys/{paperId} {
+      allow read, write: if false;
+    }
+
+    match /system_keys/{keyId} {
+      allow read, write: if false;
+    }
+
+    match /file_blobs/{fileId} {
+      allow read, write: if false;
+
+      match /{sub=**} {
+        allow read, write: if false;
+      }
+    }
+
+    match /file_chunks/{chunkId} {
+      allow read, write: if false;
+
+      match /{sub=**} {
+        allow read, write: if false;
+      }
+    }
+
+    match /files/{fileId} {
+      allow read, write: if false;
+
+      match /{sub=**} {
+        allow read, write: if false;
+      }
+    }
+
+    match /counters/{counterId} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------------
+    // 2. Governance, RBAC & Financial Ledger Collections (Admin SDK Only)
+    // ------------------------------------------------------------------------
+
+    match /marker_payout_ledger/{entryId} {
+      allow read, write: if false;
+    }
+
+    match /audit_logs/{logId} {
+      allow read, write: if false;
+    }
+
+    match /staff_roles/{uid} {
+      allow read, write: if false;
+    }
+
+    match /enrollments/{enrollmentId} {
+      allow read, write: if false;
+    }
+
+    match /invoices/{invoiceId} {
+      allow read, write: if false;
+    }
+
+    match /attendance_scans/{scanId} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------------
+    // 3. Student & Account Records (Admin SDK Only — Field Redaction Required)
+    // ------------------------------------------------------------------------
+
+    match /users/{uid} {
+      allow read, write: if false;
+    }
+
+    match /submissions/{submissionId} {
+      allow read, write: if false;
+    }
+
+    match /payment_slips/{slipId} {
+      allow read, write: if false;
+    }
+
+    match /tute_dispatches/{dispatchId} {
+      allow read, write: if false;
+    }
+
+    match /regrade_tickets/{ticketId} {
+      allow read, write: if false;
+    }
+
+    match /reward_orders/{orderId} {
+      allow read, write: if false;
+    }
+
+    match /reward_redemptions/{redemptionId} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------------
+    // 4. Catalog, Exams, Forms & Operations Collections (Admin SDK Only)
+    // ------------------------------------------------------------------------
+
+    match /courses/{courseId} {
+      allow read, write: if false;
+    }
+
+    match /centers/{centerId} {
+      allow read, write: if false;
+    }
+
+    match /papers/{paperId} {
+      allow read, write: if false;
+    }
+
+    match /calendar_events/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /forms/{formId} {
+      allow read, write: if false;
+    }
+
+    match /form_responses/{responseId} {
+      allow read, write: if false;
+    }
+
+    match /board_cards/{cardId} {
+      allow read, write: if false;
+    }
+
+    match /messages/{messageId} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------------
+    // 5. Default Deny Fallback (All Unmatched Collections & Subcollections)
+    // ------------------------------------------------------------------------
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
